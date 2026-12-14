@@ -1,0 +1,77 @@
+name: karto
+
+x-fnn: &fnn
+  image: karto-fnn:0.10.1
+  pull_policy: never
+  network_mode: service:karto-net
+  restart: unless-stopped
+  stop_signal: SIGTERM
+  stop_grace_period: 120s
+  cpus: 1
+  mem_limit: 256m
+
+services:
+  # Keep loopback and the edge DNS alias alive across API replacements.
+  karto-net:
+    container_name: karto-net
+    image: node:22-slim
+    user: node
+    init: true
+    command: ["sleep", "infinity"]
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 32m
+    networks:
+      public_proxy:
+        aliases: [karto-api]
+
+  merchant:
+    <<: *fnn
+    volumes:
+      - ./fiber/bin/fnn:/usr/local/bin/fnn:ro
+      - ./fiber/nodes/merchant:/node
+  payer:
+    <<: *fnn
+    mem_limit: 384m
+    volumes:
+      - ./fiber/bin/fnn:/usr/local/bin/fnn:ro
+      - ./fiber/nodes/payer:/node
+  visitor:
+    <<: *fnn
+    volumes:
+      - ./fiber/bin/fnn:/usr/local/bin/fnn:ro
+      - ./fiber/nodes/visitor:/node
+
+  karto-api:
+    container_name: karto-api
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 512m
+    env_file: .env
+    environment:
+      FIBER_MODE: live
+      FIBER_CURRENCY: Fibt
+      DEMO_QUOTE_UNITS: "100000000"
+      HOST: 0.0.0.0
+      PORT: "3110"
+      DB_PATH: /app/data/vtpass-live.sqlite
+    volumes:
+      - ./data:/app/data
+    network_mode: service:karto-net
+
+  karto-web:
+    container_name: karto-web
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    cpus: 1
+    mem_limit: 128m
+    networks: [public_proxy]
+
+networks:
+  public_proxy:
+    external: true

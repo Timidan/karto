@@ -1,0 +1,15 @@
+{
+  "name": "karto",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.23.0" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test backend/test/*.test.ts",
+    "dev:api": "node --env-file-if-exists=.env --experimental-strip-types --watch backend/src/main.ts",
+    "build:api": "tsc",
+    "start:api": "node --env-file-if-exists=.env dist/backend/src/main.js"
+  },
+  "dependencies": { "fastify": "^5.12.9" },
+  "devDependencies": { "@types/node": "^22.19.0", "typescript": "~5.9.3" }
+}

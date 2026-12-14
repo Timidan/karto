@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!backend/src/**
+!shared/contract.ts
+!frontend/dist/**
+!Caddyfile

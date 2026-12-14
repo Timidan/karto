@@ -1,0 +1,9 @@
+Pay a Karto invoice from your own Fiber testnet node
+
+Use a funded node with a route to Karto. Replace INVOICE with the full, fresh
+fibt1… invoice from “Your Fiber node”. The example uses the local visitor RPC
+on port 8257. If your node uses a different RPC address, replace the URL.
+
+This sends a real testnet payment. Run it once and follow the order in Karto.
+
+curl -sS --noproxy '*' -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"send_payment","params":[{"invoice":"INVOICE"}]}' http://127.0.0.1:8257

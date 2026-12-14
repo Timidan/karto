@@ -1,0 +1,7 @@
+# fnn v0.10.1 for Linux x86_64 needs glibc >= 2.39. No wallet files in the image.
+FROM debian:trixie-slim
+COPY --from=caddy:2 /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+USER 1000:1000
+WORKDIR /node
+ENV HOME=/node RUST_LOG=info
+ENTRYPOINT ["/bin/sh", "-ec", "umask 077; IFS= read -r FIBER_SECRET_KEY_PASSWORD < /node/password; export FIBER_SECRET_KEY_PASSWORD; exec /usr/local/bin/fnn -d /node"]
