@@ -111,7 +111,7 @@ export function PaySheet({ pick: open, health, onClose, onPaid }: {
                 <span className="mono">{created.invoice_address.slice(0, 14)}…{created.invoice_address.slice(-10)}</span>
                 <Copy size={18} aria-hidden />
               </button>
-              <p className="muted small">Your node needs a route to Karto's shop node.</p>
+              <p className="muted small">Your node needs a channel to Bracer, the public testnet router Karto's shop node uses.</p>
               <p className="muted small" aria-live="polite">Waiting for your payment · expires in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</p>
             </>
           ) : <span className="skeleton" style={{ width: 220, height: 220 }} />}

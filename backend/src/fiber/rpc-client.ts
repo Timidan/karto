@@ -21,7 +21,7 @@ export interface Fiber {
   newInvoice(params: InvoiceParams): Promise<Omit<FiberInvoice, "status">>;
   getInvoice(hash: Hex): Promise<FiberInvoice>;
   sendPayment(invoice: string): Promise<void>;
-  getPayment(hash: Hex): Promise<FiberPayment | null>;
+  getPayment(hash: Hex, from?: "payer" | "visitor"): Promise<FiberPayment | null>;
   settleInvoice(hash: Hex, preimage: Hex): Promise<void>;
   cancelInvoice(hash: Hex): Promise<void>;
 }
@@ -74,8 +74,9 @@ export function rpcClient(): Fiber {
       return { invoice_address, invoice, status };
     },
     async sendPayment(invoice) { await call("payer", "send_payment", { invoice }); },
-    async getPayment(payment_hash) {
-      const payment = await call<FiberPayment>("payer", "get_payment", { payment_hash });
+    async getPayment(payment_hash, from = "payer") {
+      // Port 8257 belongs to the visitor in the hosted three-node topology.
+      const payment = await call<FiberPayment>(from === "visitor" ? "router" : "payer", "get_payment", { payment_hash });
       if (payment.payment_hash !== payment_hash) throw Error("Fiber payment mismatch");
       // Never forward the learned preimage or arbitrary custom records.
       const { status, created_at, last_updated_at, fee, failed_error } = payment;

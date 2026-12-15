@@ -157,7 +157,7 @@ export function WalletPage({ health }: { health: HealthResponse | null }) {
         <h2 className="group-title">Your own Fiber node</h2>
         {sim ? <p className="muted small">This server simulates Fiber, so only Karto's node can pay.</p> : (
           <>
-            <p className="small">Your node can pay only with a route to Karto's shop node, and outside nodes can't connect to it yet.</p>
+            <p className="small">Pay from a testnet node with a channel to Bracer, a public router. Karto's shop node has one.</p>
             <button type="button" className="code" onClick={() => copy(merchant.pubkey, "Shop node key")}>
               <span className="muted small">Shop node key</span>
               <span className="mono small" style={{ overflowWrap: "anywhere" }}>{merchant.pubkey}</span>

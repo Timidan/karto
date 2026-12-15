@@ -5,6 +5,7 @@ import type {
 import type { Config } from "../config.ts";
 import { byNode, heldUntil, hex, type Fiber } from "../fiber/rpc-client.ts";
 import { quote, Rejected, type FulfillmentProvider } from "../providers/provider.ts";
+import { inbound, orderCheck } from "./check.ts";
 import { RequestError, type Snapshot, type Store } from "./store.ts";
 
 export function engine(cfg: Config, store: Store, fiber: Fiber, provider: FulfillmentProvider) {
@@ -221,8 +222,10 @@ export function engine(cfg: Config, store: Store, fiber: Fiber, provider: Fulfil
     let tx: Transaction | null = snap.transaction;
     const first = order.state === "PAYING" || order.state === "OPEN";
     if (first) {
-      const deadline = heldUntil(await fiber.listChannels("merchant"), order.payment_hash, order.assetAmount);
+      const channels = await fiber.listChannels("merchant");
+      const deadline = heldUntil(channels, order.payment_hash, order.assetAmount);
       if (deadline === null) return; // wait for a committed, matching final hop
+      snap.inboundChannelId = inbound(channels, order.payment_hash)?.channel.channel_id;
       order.tlc_expiry_at = deadline;
       if (deadline - Date.now() <= cfg.margin) {
         return cancel(snap, "Received · insufficient safe TLC time, no top-up submitted");
@@ -294,17 +297,24 @@ export function engine(cfg: Config, store: Store, fiber: Fiber, provider: Fulfil
     }));
   }
   async function detail(id: string): Promise<OrderDetail> {
-    const { order, events, transaction, hosted } = store.read(id);
-    const [get_invoice, get_payment, list_channels] = await Promise.all([
+    const snap = store.read(id);
+    const { order, events, transaction, hosted } = snap;
+    const [get_invoice, get_payment, list_channels, merchant] = await Promise.all([
       fiber.getInvoice(order.payment_hash),
       hosted ? fiber.getPayment(order.payment_hash).catch(() => null) : null,
       byNode(cfg.router, role => fiber.listChannels(role)),
+      fiber.nodeInfo("merchant"),
     ]);
     const receipt = !transaction || order.state === "SETTLED" ? transaction : {
       status: transaction.status, code: transaction.code,
       transactionId: transaction.transactionId, customIdentifier: transaction.customIdentifier,
     };
-    return { order, events, transaction: receipt, proof: { get_invoice, get_payment, list_channels } };
+    const proof = { get_invoice, get_payment, list_channels };
+    const preimage = order.state === "SETTLED" && get_invoice.status === "Paid" &&
+      get_invoice.invoice.data.payment_hash === order.payment_hash && get_invoice.invoice_address === order.invoice_address
+      ? store.preimage(id) : null;
+    const check = await orderCheck(snap, proof, merchant.pubkey, preimage, fiber, cfg);
+    return { order, events, transaction: receipt, proof, check };
   }
   async function close() {
     await Promise.allSettled(running.values());

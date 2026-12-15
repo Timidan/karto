@@ -12,9 +12,10 @@ export class RequestError extends Error {
   }
 }
 
-export interface Snapshot extends Omit<OrderDetail, "proof"> {
+export interface Snapshot extends Omit<OrderDetail, "proof" | "check"> {
   fault: FaultMode;
   hosted: boolean;
+  inboundChannelId?: Hex; // The committed final hop disappears from pending_tlcs after removal.
   payAnswered?: boolean;
   settleAccepted?: boolean;
   version: number;

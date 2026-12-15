@@ -210,6 +210,11 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .proof[open] summary svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .proof summary svg { transition: none; } }
 .proof[open] summary { margin-bottom: 10px; }
+.proof-word { margin-left: auto; font-size: 14px; }
+.proof .secret { display: inline-grid; justify-items: end; gap: 4px; }
+.proof .secret > span { display: inline-flex; align-items: center; gap: 6px; }
+.proof .links { display: grid; justify-items: end; gap: 6px; }
+.proof .links a { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); text-underline-offset: 3px; }
 .copyable { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; }
 
 /* ---- history ---- */

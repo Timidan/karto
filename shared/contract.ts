@@ -165,11 +165,20 @@ export interface Transaction {
 }
 export interface OrderEvent { at: number; state: OrderState; message: string }
 export interface CreateOrderResponse extends ExpiryClocks { order: Order; invoice_address: string }
+export interface OrderCheck {
+  merchant_pubkey: string;
+  invoice_address: string | null;
+  preimage: Hex | null; // Only SETTLED and Paid.
+  hold: { channel_id: Hex; via: "payer" | "bracer" | "other"; amount: Hex; expiry: Hex; status: string } | null;
+  route: { from: "demo" | "visitor" | "outside"; hops: string[]; fee: Hex | null } | null;
+  funding: { label: string; tx_hash: Hex; url: string }[];
+}
 export interface OrderDetail {
   order: Order;
   events: OrderEvent[];
   transaction: Transaction | null;
   proof: FiberProof;
+  check: OrderCheck;
 }
 export interface ApiError { error: string }
 export interface Api {

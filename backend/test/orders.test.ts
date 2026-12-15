@@ -70,8 +70,11 @@ test("Open → Received/Inflight → SUCCESSFUL → Paid/Success transfers held 
   const before = await payer(app);
   const order = await create(app);
   assert.equal(order.tlc_expiry_at, null);
-  assert.equal((await action(app, order.id, "")).proof.get_invoice?.status, "Open");
+  const open = await action(app, order.id, "");
+  assert.equal(open.proof.get_invoice?.status, "Open");
+  assert.ok(open.check.preimage === null);
   const held = await action(app, order.id, "/pay-demo");
+  assert.ok(held.check.preimage === null);
   assert.equal(held.proof.get_invoice?.status, "Received");
   assert.equal(held.proof.get_payment?.status, "Inflight");
   assert.equal(held.transaction?.status, "PROCESSING");
@@ -90,6 +93,11 @@ test("Open → Received/Inflight → SUCCESSFUL → Paid/Success transfers held 
   assert.equal(paid.order.state, "SETTLED");
   assert.equal(paid.proof.get_invoice?.status, "Paid");
   assert.equal(paid.proof.get_payment?.status, "Success");
+  assert.ok(paid.check.preimage);
+  const digest = createHash("sha256").update(Buffer.from(paid.check.preimage.slice(2), "hex")).digest("hex");
+  assert.equal("0x" + digest, order.payment_hash);
+  t.mock.method(fiber, "getInvoice").mock.mockImplementationOnce(async () => ({ ...paid.proof.get_invoice!, status: "Received" }));
+  assert.ok((await action(app, order.id, "")).check.preimage === null);
   const after = await payer(app);
   assert.equal(BigInt(after.offered_tlc_balance), 0n);
   assert.equal(BigInt(before.local_balance) - BigInt(after.local_balance), amount);

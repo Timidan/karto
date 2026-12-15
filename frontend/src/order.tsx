@@ -1,8 +1,9 @@
-import { Children, useEffect, useId, useRef, useState } from "react";
+import { Children, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
-import { ArrowCounterClockwise, ArrowUUpLeft, CaretRight, Copy, DeviceMobile, LockSimple, Storefront, Wallet, XCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowSquareOut, ArrowUUpLeft, CaretRight, Copy, DeviceMobile, LockSimple, Storefront, Wallet, XCircle } from "@phosphor-icons/react";
 import type { Order, OrderDetail, OrderEvent, OrderState, Transaction } from "./api.ts";
-import { api, ckb, held, isEnded, mine, spendable } from "./api.ts";
+import { api, ckb, isEnded, mine } from "./api.ts";
+import { checkInvoice } from "../../shared/invoice-check.ts";
 import { brandOf, ckbText, orderWhat, prettyAccount } from "./format.ts";
 import { buzz } from "./headsup.tsx";
 import { Ckb, copy, DrawnCheck, ProductMark, SNAP, Swap } from "./ui.tsx";
@@ -24,7 +25,6 @@ export function OrderView({ id, snapshot, onAgain }: {
   const baseline = useRef<Set<Key> | null>(snapshot ? new Set() : null); // rows already finished when opened from history
   const [checking, setChecking] = useState(false);
   const flight = useId();
-  const heldWhilePaying = snapshot ? held(snapshot.proof.list_channels.payer) : null;
 
   useEffect(() => {
     let live = true;
@@ -74,7 +74,7 @@ export function OrderView({ id, snapshot, onAgain }: {
   }, [finished]);
 
   if (!detail || !order) return <div className="order"><span className="skeleton" style={{ width: "100%", height: 200 }} /></div>;
-  const { transaction, proof } = detail;
+  const { transaction } = detail;
   const brandKey = brandOf(order.serviceID, order.productName);
   const brand = order.productName;
   const what = orderWhat(order);
@@ -174,20 +174,68 @@ export function OrderView({ id, snapshot, onAgain }: {
         )}
       </AnimatePresence>
 
-      <details className="proof">
-        <summary><CaretRight size={14} aria-hidden />Fiber proof</summary>
-        <dl className="rows">
-          <dt>Payment hash</dt>
-          <dd><button className="copyable mono" onClick={() => copy(order.payment_hash, "Payment hash")}>{order.payment_hash.slice(2, 8)}…{order.payment_hash.slice(-6)} <Copy size={14} aria-hidden /></button></dd>
-          <dt>Invoice status</dt><dd>{proof.get_invoice?.status ?? "unknown"}</dd>
-          {heldFor(detail.events) && <><dt>Held for</dt><dd>{heldFor(detail.events)}</dd></>}
-          {heldWhilePaying !== null && <><dt>Held while {brand} worked</dt><dd><Ckb value={heldWhilePaying} /></dd></>}
-          <dt>Held now</dt><dd><Ckb value={held(proof.list_channels.payer)} /></dd>
-          <dt>Payer channel</dt><dd><Ckb value={spendable(proof.list_channels.payer)} /></dd>
-          <dt>Karto channel</dt><dd><Ckb value={spendable(proof.list_channels.merchant)} /></dd>
-        </dl>
-      </details>
+      <CheckPanel detail={detail} />
     </div>
+  );
+}
+
+const hex = (h: string) => Uint8Array.from((h.replace(/^0x/, "").match(/../g) ?? []).map(b => parseInt(b, 16)));
+async function sha256(h: string) {
+  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", hex(h)));
+  return `0x${Array.from(d, b => b.toString(16).padStart(2, "0")).join("")}`;
+}
+const short = (h: string) => `${h.slice(2, 8)}…${h.slice(-6)}`;
+const TX_WORD: Record<Transaction["status"], string> = { PROCESSING: "Still processing", SUCCESSFUL: "Delivered", REFUNDED: "Failed" };
+
+/** What a buyer or judge can check without trusting Karto's word: the signed invoice, this order's own hold, the secret, the chain. */
+function CheckPanel({ detail }: { detail: OrderDetail }) {
+  const { order, check, transaction, proof } = detail;
+  const simulated = !!check.invoice_address?.includes("1sim"); // the local simulator issues unsigned stand-ins
+  const invoice = useMemo(() => {
+    if (!check.invoice_address) return null;
+    if (simulated) return { payment_hash: order.payment_hash, amount: `0x${BigInt(order.assetAmount).toString(16)}`, signedBy: false };
+    try { return checkInvoice(check.invoice_address, check.merchant_pubkey); } catch { return "bad" as const; }
+  }, [check.invoice_address, check.merchant_pubkey, simulated, order.payment_hash, order.assetAmount]);
+  const [match, setMatch] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!check.preimage || !invoice || invoice === "bad") return;
+    let live = true;
+    sha256(check.preimage).then(h => live && setMatch(h === invoice.payment_hash.toLowerCase())).catch(() => live && setMatch(false));
+    return () => { live = false; };
+  }, [check.preimage, invoice]);
+
+  const signed = invoice && invoice !== "bad" && invoice.signedBy && BigInt(invoice.amount) === BigInt(order.assetAmount);
+  const ended = isEnded(order);
+  const summary = order.state === "SETTLED" ? (match ? (simulated ? "Secret matches" : "Signed · secret matches") : match === false ? "Secret doesn't match" : "Checking…")
+    : simulated ? "Simulated" : signed ? "Signed by Karto" : invoice ? "Signature doesn't match" : "";
+
+  return (
+    <details className="proof">
+      <summary><CaretRight size={14} aria-hidden />Check it yourself<span className="proof-word">{summary}</span></summary>
+      <dl className="rows">
+        <dt>Invoice</dt>
+        <dd>{!invoice ? "Not issued" : simulated ? "Simulated, not signed" : signed ? <>Signed by Karto's node for {ckbText(ckb(invoice.amount))}</> : "Signature or amount doesn't match"}</dd>
+        <dt>Payment hash</dt>
+        <dd><button className="copyable mono" onClick={() => copy(order.payment_hash, "Payment hash")}>{short(order.payment_hash)} <Copy size={14} aria-hidden /></button></dd>
+        <dt>This order's hold</dt>
+        <dd>{check.hold
+          ? <><Ckb value={ckb(check.hold.amount)} /> on the {check.hold.via === "other" ? "incoming" : check.hold.via === "bracer" ? "Bracer" : "payer"} channel, until {new Date(Number(BigInt(check.hold.expiry))).toLocaleTimeString("en-GB", { timeStyle: "short" })}</>
+          : ended ? (order.state === "SETTLED" ? "Collected" : "Released") : proof.get_invoice?.status === "Open" ? "Not paid yet" : "None"}</dd>
+        {heldFor(detail.events) && <><dt>Held for</dt><dd>{heldFor(detail.events)}</dd></>}
+        {check.route && <><dt>Route</dt><dd>{check.route.hops.join(" → ")}{check.route.fee && BigInt(check.route.fee) > 0n && <> · fee {ckbText(ckb(check.route.fee))}</>}</dd></>}
+        <dt>VTpass answered</dt>
+        <dd>{transaction ? <>{TX_WORD[transaction.status]}{transaction.code && <span className="mono"> · {transaction.code}</span>}</> : "Nothing sent"}</dd>
+        <dt>Secret</dt>
+        <dd>{order.state === "SETTLED" && check.preimage
+          ? <span className="secret">
+              <button className="copyable mono" onClick={() => copy(check.preimage!, "Secret")}>{short(check.preimage)} <Copy size={14} aria-hidden /></button>
+              <span>{match === null ? "Hashing…" : match ? <><DrawnCheck size={14} /> SHA-256 matches the invoice</> : "SHA-256 doesn't match the invoice"}</span>
+            </span>
+          : ended ? "Never revealed, so Karto can't collect" : "Revealed only when Karto collects"}</dd>
+        {check.funding.length > 0 && <><dt>On CKB</dt>
+          <dd className="links">{check.funding.map(f => <a key={f.tx_hash} href={f.url} target="_blank" rel="noreferrer">{f.label} <ArrowSquareOut size={14} aria-hidden /></a>)}</dd></>}
+      </dl>
+    </details>
   );
 }
 
