@@ -2,17 +2,17 @@
 
 Buy airtime, data and bills with CKB over Fiber. The payment is held, not taken: Karto collects it only after the provider confirms delivery, and a failed top-up releases the hold, so there is no refund to chase.
 
-Hosted demo: https://karto.timidan.xyz (CKB testnet, VTpass sandbox). Built for the Nervos Fiber "Show Me the Use Case" hackathon, December 2026.
+Hosted demo: https://karto.timidan.xyz (CKB testnet, VTpass sandbox). Demo video (1 minute): https://youtu.be/HGgsEJ0WfWo. Built for the Nervos Fiber "Show Me the Use Case" hackathon, December 2026.
 
 ## How it uses Fiber
 
 Every order is paid with a Fiber hold invoice.
 
-1. Karto picks a random secret and creates an invoice whose payment hash is the secret's SHA-256 (`new_invoice`). Karto's node never sees the secret, so it cannot collect on its own.
+1. Karto picks a random secret and creates an invoice whose payment hash is the secret's SHA-256 (`new_invoice`). Karto keeps the secret and gives its node only the hash, so the node cannot collect on its own.
 2. The buyer pays. The CKB arrives at Karto's node and stays locked in the channel (`get_invoice` reports `Received`).
-3. Karto checks that the locked payment has at least 30 minutes before it expires, then asks VTpass to deliver.
+3. Karto checks that the locked payment has more than 30 minutes before it expires, then asks VTpass to deliver.
 4. VTpass confirms: Karto reveals the secret with `settle_invoice` and the CKB is collected.
-5. VTpass refuses, or gives no answer within 2 minutes: Karto calls `cancel_invoice` and the CKB goes back to the buyer.
+5. VTpass refuses, or gives no answer within 2 minutes (sooner if the locked payment gets close to that 30-minute margin): Karto calls `cancel_invoice` and the CKB goes back to the buyer.
 
 Karto also calls `send_payment` and `get_payment` for its own payer node, and `list_channels` and `node_info` for balances and the order check.
 
