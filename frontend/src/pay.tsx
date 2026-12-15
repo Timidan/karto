@@ -39,6 +39,7 @@ export function PaySheet({ pick: open, health, onClose, onPaid }: {
   // Paying from another node: watch the invoice until Fiber reports the payment.
   useEffect(() => {
     if (!open || !created || method !== "node") return;
+    setNow(Date.now());
     const t = setInterval(async () => {
       setNow(Date.now());
       const d = await api.order(created.order.id).catch(() => null);
@@ -72,7 +73,8 @@ export function PaySheet({ pick: open, health, onClose, onPaid }: {
 
   const total = pick && naira(created?.order.amount ?? pick.totalNGN);
   const what = pick && [pick.what, pick.product.name, prettyAccount(pick.billersCode), total !== pick.what && total].filter(Boolean).join(" · ");
-  const left = created ? Math.max(0, Math.round((created.invoice_expiry_at - now) / 1000)) : 0;
+  // A phone clock a few seconds behind Karto's must not show more time than the invoice has.
+  const left = created ? Math.max(0, Math.round(Math.min(created.invoice_expiry_at - now, created.invoice_expiry_at - created.order.createdAt) / 1000)) : 0;
 
   return (
     <Sheet open={!!open} onOpenChange={o => !o && onClose()} title={`Pay ${ckbText(price)}`}>
