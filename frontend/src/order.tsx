@@ -160,7 +160,7 @@ export function OrderView({ id, snapshot, onAgain }: {
             {order.review && <p className="muted small">{REVIEW[order.review](brand)}</p>}
             <dl className="rows">
               {order.state === "SETTLED" && <><dt>Paid</dt><dd>{ckbText(price)} over Fiber</dd></>}
-              {order.state === "CANCELLED" && <><dt>Charged</dt><dd>Nothing</dd></>}
+              {order.state === "CANCELLED" && <><dt>Charged</dt><dd>Nothing</dd>{external ? <><dt>Hold</dt><dd>Not collected. Check your node</dd></> : <><dt>Hold released</dt><dd>{ckbText(price)} back</dd></>}</>}
               {order.state === "EXPIRED" && <><dt>Charged</dt><dd>Nothing</dd></>}
               {order.state === "SETTLED" && transaction?.units && <><dt>Units</dt><dd>{transaction.units}</dd></>}
               {transaction && <><dt>Provider reference</dt><dd className="mono">{transaction.transactionId}</dd></>}
