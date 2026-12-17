@@ -267,7 +267,7 @@ export function TopUp({ country, category, mode, onPay, again }: {
           )}
         </p>
         <motion.button className="btn btn-primary" disabled={!ready} whileTap={ready ? { scale: 0.97 } : undefined} onClick={pay}>
-          Pay{totalNGN > 0 && <> <NumberFlow value={ckb(assetAmount)} locales="en-US" format={ckbFormat(ckb(assetAmount))} /> CKB</>}
+          Pay <NumberFlow value={ckb(assetAmount)} locales="en-US" format={ckbFormat(ckb(assetAmount))} /> CKB
         </motion.button>
       </div>, document.body)}
     </div>
