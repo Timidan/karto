@@ -27,7 +27,7 @@ It works on a phone or a laptop. You don't need a wallet: "Karto's node" pays wi
 3. The order page shows the CKB held, then VTpass's answer, then the payment collected. Open "Check it yourself".
 4. Buy again with the "Fails" test number, 08000000001. The hold is released and nothing is collected.
 
-Karto's node makes up to 3 payments per IP address every 10 minutes.
+Karto's node makes up to 6 payments per IP address every 10 minutes.
 
 ### Pay from your own Fiber node
 
@@ -100,7 +100,7 @@ With `FIBER_MODE=live`, Karto calls fnn v0.10.1 testnet nodes on 127.0.0.1: the 
 |---|---|
 | Hold invoice, settle and cancel | Real, on CKB testnet with fnn v0.10.1 |
 | Payment from another node through Bracer | Real, on testnet. Done once from Karto's own second node, not yet by anyone else |
-| "Karto's node" | A real Fiber payment from a payer node Karto runs, so you can try it without a node. Limits: 20 CKB a payment, 3 payments per IP every 10 minutes, 200 CKB a day |
+| "Karto's node" | A real Fiber payment from a payer node Karto runs, so you can try it without a node. Limits: 20 CKB a payment, 6 payments per IP every 10 minutes, 200 CKB a day |
 | Airtime, data and bills | Mocked: VTpass sandbox. Nothing is delivered, and the test number decides the outcome |
 | Price | Mocked: fixed at ₦50,000 per CKB, so ₦100 costs 0.002 CKB. The market price is far lower |
 | Network | Testnet only |

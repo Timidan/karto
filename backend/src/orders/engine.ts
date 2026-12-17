@@ -45,7 +45,7 @@ export function engine(cfg: Config, store: Store, fiber: Fiber, provider: Fulfil
 
   // These counters are per process and reset on restart. The IP window spans UTC midnight.
   const shannonsPerCkb = 100_000_000n;
-  const perIp = 3;
+  const perIp = 6;
   let calls: { ip: string; at: number }[] = [];
   let budgetDay = -1, spent = 0n;
 
