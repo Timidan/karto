@@ -48,7 +48,7 @@ export async function orderCheck(
       // Packed CKB outpoint = 32-byte tx hash + 4-byte output index.
       if (typeof c.channel_outpoint !== "string" || !/^0x[0-9a-f]{72}$/i.test(c.channel_outpoint)) continue;
       const tx_hash = c.channel_outpoint.slice(0, 66) as Hex;
-      const label = via(c) === "bracer" ? "Karto → Bracer" : via(c) === "payer" ? "Payer node → Karto" : "Karto channel";
+      const label = via(c) === "bracer" ? "Karto → Bracer, a public testnet router" : via(c) === "payer" ? "Payer node → Karto" : "Karto channel";
       funding.push({ label, tx_hash, url: `https://testnet.explorer.nervos.org/transaction/${tx_hash}` });
     }
   }

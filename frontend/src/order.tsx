@@ -232,7 +232,7 @@ function CheckPanel({ detail }: { detail: OrderDetail }) {
               <span>{match === null ? "Hashing…" : match ? <><DrawnCheck size={14} /> SHA-256 matches the invoice</> : "SHA-256 doesn't match the invoice"}</span>
             </span>
           : ended ? "Never revealed, so Karto can't collect" : "Revealed only when Karto collects"}</dd>
-        {check.funding.length > 0 && <><dt>On CKB</dt>
+        {check.funding.length > 0 && <><dt>Channels on CKB</dt>
           <dd className="links">{check.funding.map(f => <a key={f.tx_hash} href={f.url} target="_blank" rel="noreferrer">{f.label} <ArrowSquareOut size={14} aria-hidden /></a>)}</dd></>}
       </dl>
     </details>
