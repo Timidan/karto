@@ -51,7 +51,7 @@ export function engine(cfg: Config, store: Store, fiber: Fiber, provider: Fulfil
 
   async function pay(id: string, fault: FaultMode, ip: string) {
     if (cfg.vtpass && fault !== "none") throw new RequestError(400, "Use the VTpass sandbox test account instead of faultMode");
-    if (cfg.asset !== "CKB") throw new RequestError(400, "Karto's node only pays CKB. Pay this invoice from your own Fiber node.");
+    if (cfg.asset !== "CKB") throw new RequestError(400, "The test wallet only pays CKB. Pay this invoice from your own Fiber node.");
     const snap = store.read(id);
     const { order } = snap;
     const now = Date.now();
@@ -60,19 +60,19 @@ export function engine(cfg: Config, store: Store, fiber: Fiber, provider: Fulfil
     }
     const price = BigInt(order.assetAmount);
     if (price > BigInt(cfg.demoMaxCkb) * shannonsPerCkb) {
-      throw new RequestError(400, `Karto's node pays up to ${cfg.demoMaxCkb} CKB per order. Pick a smaller amount, or pay from your own Fiber node.`);
+      throw new RequestError(400, `The test wallet pays up to ${cfg.demoMaxCkb} CKB per order. Pick a smaller amount, or pay from your own Fiber node.`);
     }
     const cutoff = now - 10 * 60_000;
     calls = calls.filter(call => call.at > cutoff);
     const recent = calls.filter(call => call.ip === ip);
     if (recent.length >= perIp) {
       const minutes = Math.ceil((recent[0]!.at - cutoff) / 60_000);
-      throw new RequestError(429, `Karto's node allows ${perIp} payments every 10 minutes. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}, or pay from your own Fiber node.`);
+      throw new RequestError(429, `The test wallet allows ${perIp} payments every 10 minutes. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}, or pay from your own Fiber node.`);
     }
     const day = Math.floor(now / 86_400_000);
     if (day !== budgetDay) { budgetDay = day; spent = 0n; }
     if (spent + price > BigInt(cfg.demoDailyCkb) * shannonsPerCkb) {
-      throw new RequestError(429, "Karto's node has used today's budget. It resets at 00:00 UTC. You can still pay from your own Fiber node.");
+      throw new RequestError(429, "The test wallet has used today's budget. It resets at 00:00 UTC. You can still pay from your own Fiber node.");
     }
 
     // Reserve before the first await. Once PAYING is saved, even a cancellation counts.

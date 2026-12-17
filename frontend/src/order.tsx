@@ -214,7 +214,7 @@ function CheckPanel({ detail }: { detail: OrderDetail }) {
       <summary><CaretRight size={14} aria-hidden />Check it yourself<span className="proof-word">{summary}</span></summary>
       <dl className="rows">
         <dt>Invoice</dt>
-        <dd>{!invoice ? "Not issued" : simulated ? "Simulated, not signed" : signed ? <>Signed by Karto's node for {ckbText(ckb(invoice.amount))}</> : "Signature or amount doesn't match"}</dd>
+        <dd>{!invoice ? "Not issued" : simulated ? "Simulated, not signed" : signed ? <>Signed by Karto's shop node for {ckbText(ckb(invoice.amount))}</> : "Signature or amount doesn't match"}</dd>
         <dt>Payment hash</dt>
         <dd><button className="copyable mono" onClick={() => copy(order.payment_hash, "Payment hash")}>{short(order.payment_hash)} <Copy size={14} aria-hidden /></button></dd>
         <dt>This order's hold</dt>

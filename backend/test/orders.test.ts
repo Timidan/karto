@@ -59,7 +59,7 @@ test("demo cap refuses a 3.5 CKB order before Fiber and leaves the order open", 
   const lookup = t.mock.method(fiber, "getInvoice");
   const response = await app.inject({ method: "POST", url: `/api/orders/${order.id}/pay-demo` });
   assert.equal(response.statusCode, 400);
-  assert.equal(response.json().error, "Karto's node pays up to 3 CKB per order. Pick a smaller amount, or pay from your own Fiber node.");
+  assert.equal(response.json().error, "The test wallet pays up to 3 CKB per order. Pick a smaller amount, or pay from your own Fiber node.");
   assert.equal(lookup.mock.callCount(), 0);
   assert.deepEqual((await action(app, order.id, "")).order, order);
 });

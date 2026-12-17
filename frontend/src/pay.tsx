@@ -80,12 +80,12 @@ export function PaySheet({ pick: open, health, onClose, onPaid }: {
     <Sheet open={!!open} onOpenChange={o => !o && onClose()} title={`Pay ${ckbText(price)}`}>
       <p className="muted">{what}</p>
       <Track label="Pay with" value={method} onChange={setMethod}
-        options={[{ value: "demo", label: "Karto's node" }, { value: "node", label: "Your Fiber node" }]} />
+        options={[{ value: "demo", label: "Test wallet" }, { value: "node", label: "Your Fiber node" }]} />
 
       {method === "demo" ? (
         <div className="pay-demo">
-          <div className="kv"><span className="muted">Balance</span>{wallet === null ? <span className="skeleton" style={{ width: 90, height: 18 }} /> : <Ckb value={wallet} />}</div>
-          <p className="muted small">Testnet. Fiber holds the payment until {pick?.product.name ?? "the provider"} confirms.</p>
+          <div className="kv"><span className="muted">Karto's testnet CKB</span>{wallet === null ? <span className="skeleton" style={{ width: 90, height: 18 }} /> : <Ckb value={wallet} />}</div>
+          <p className="muted small">Fiber holds the payment until {pick?.product.name ?? "the provider"} confirms.</p>
           {health?.providerMode === "provider_sim" && (
             <fieldset className="demo-panel">
               <legend>{pick?.product.name ?? "The provider"}'s answer</legend>
@@ -105,7 +105,7 @@ export function PaySheet({ pick: open, health, onClose, onPaid }: {
       ) : (
         <div className="pay-node">
           {sim ? (
-            <p className="notice">This server runs a Fiber simulator, so an outside node can't pay this invoice. Use Karto's node instead.</p>
+            <p className="notice">This server runs a Fiber simulator, so an outside node can't pay this invoice. Use the test wallet instead.</p>
           ) : created ? (
             <>
               <div className="qr" aria-label="Fiber invoice QR code" role="img" dangerouslySetInnerHTML={{ __html: qr }} />

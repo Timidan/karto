@@ -144,9 +144,9 @@ export function WalletPage({ health }: { health: HealthResponse | null }) {
     <div className="page">
       <h1 className="page-title">Wallet</h1>
       <div className="balance still">
-        <span className="balance-label">Karto's node</span>
+        <span className="balance-label">Test wallet</span>
         <span className="balance-figure"><Ckb value={spendable(health.channels.payer)} /></span>
-        <span className="balance-note">{sim ? "Simulated Fiber" : "Fiber testnet"}. It pays your orders in this demo.</span>
+        <span className="balance-note">{sim ? "Simulated Fiber" : "Fiber testnet"}. Karto's CKB, on its own node, pays your test orders.</span>
       </div>
       <dl className="rows">
         <dt>Held now</dt><dd><Ckb value={held(health.channels.payer)} /></dd>
@@ -155,7 +155,7 @@ export function WalletPage({ health }: { health: HealthResponse | null }) {
       </dl>
       <section className="group">
         <h2 className="group-title">Your own Fiber node</h2>
-        {sim ? <p className="muted small">This server simulates Fiber, so only Karto's node can pay.</p> : (
+        {sim ? <p className="muted small">This server simulates Fiber, so only the test wallet can pay.</p> : (
           <>
             <p className="small">Pay from a testnet node with a channel to Bracer, a public router. Karto's shop node has one.</p>
             <button type="button" className="code" onClick={() => copy(merchant.pubkey, "Shop node key")}>

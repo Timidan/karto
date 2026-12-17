@@ -9,25 +9,25 @@ Hosted demo: https://karto.timidan.xyz (CKB testnet, VTpass sandbox). Demo video
 Every order is paid with a Fiber hold invoice.
 
 1. Karto picks a random secret and creates an invoice whose payment hash is the secret's SHA-256 (`new_invoice`). Karto keeps the secret and gives its node only the hash, so the node cannot collect on its own.
-2. The buyer pays. The CKB arrives at Karto's node and stays locked in the channel (`get_invoice` reports `Received`).
+2. The buyer pays. The CKB arrives at Karto's shop node and stays locked in the channel (`get_invoice` reports `Received`).
 3. Karto checks that the locked payment has more than 30 minutes before it expires, then asks VTpass to deliver.
 4. VTpass confirms: Karto reveals the secret with `settle_invoice` and the CKB is collected.
 5. VTpass refuses, or gives no answer within 2 minutes (sooner if the locked payment gets close to that 30-minute margin): Karto calls `cancel_invoice` and the CKB goes back to the buyer.
 
-Karto also calls `send_payment` and `get_payment` for its own payer node, and `list_channels` and `node_info` for balances and the order check.
+Karto also calls `send_payment` and `get_payment` for the test wallet, a separate payer node it runs, and `list_channels` and `node_info` for balances and the order check.
 
-Each order page has a "Check it yourself" panel. The browser decodes the invoice and checks its signature against Karto's node key. After settlement it checks that the SHA-256 of the revealed secret matches the payment hash. The panel also shows the locked amount, the route, VTpass's answer and the channel funding transactions on the CKB testnet explorer.
+Each order page has a "Check it yourself" panel. The browser decodes the invoice and checks its signature against the shop node's key. After settlement it checks that the SHA-256 of the revealed secret matches the payment hash. The panel also shows the locked amount, the route, VTpass's answer and the channel funding transactions on the CKB testnet explorer.
 
 ## Try the hosted demo
 
-It works on a phone or a laptop. You don't need a wallet: "Karto's node" pays with testnet CKB.
+It works on a phone or a laptop. You don't need a wallet: the "Test wallet" pays with Karto's testnet CKB.
 
 1. Open https://karto.timidan.xyz and tap Airtime. The number is filled in with VTpass's sandbox test number 08011111111 ("Delivers").
-2. Pick ₦100 and pay with Karto's node. That costs 0.002 testnet CKB.
+2. Pick ₦100 and pay with the Test wallet. That costs 0.002 testnet CKB.
 3. The order page shows the CKB held, then VTpass's answer, then the payment collected. Open "Check it yourself".
 4. Buy again with the "Fails" test number, 08000000001. The hold is released and nothing is collected.
 
-Karto's node makes up to 6 payments per IP address every 10 minutes.
+The test wallet makes up to 6 payments per IP address every 10 minutes.
 
 ### Pay from your own Fiber node
 
@@ -88,8 +88,8 @@ FIBER_MODE=live
 FIBER_CURRENCY=Fibt
 SAFE_FULFILLMENT_MARGIN_MS=1800000   # minimum time left on the locked payment before Karto asks VTpass
 PROVIDER_PENDING_MS=120000           # how long to wait for VTpass before cancelling
-DEMO_MAX_CKB=20                      # largest payment Karto's node makes
-DEMO_DAILY_CKB=200                   # Karto's node's daily total
+DEMO_MAX_CKB=20                      # largest payment the test wallet makes
+DEMO_DAILY_CKB=200                   # the test wallet's daily total
 ```
 
 With `FIBER_MODE=live`, Karto calls fnn v0.10.1 testnet nodes on 127.0.0.1: the shop node on port 8237 and the payer on 8247, with a funded channel between them. That is how the hosted site runs; [`deploy/compose.yaml`](deploy/compose.yaml) has the full setup. It is not a quick local step, because the nodes need testnet CKB and open channels first.
@@ -100,7 +100,7 @@ With `FIBER_MODE=live`, Karto calls fnn v0.10.1 testnet nodes on 127.0.0.1: the 
 |---|---|
 | Hold invoice, settle and cancel | Real, on CKB testnet with fnn v0.10.1 |
 | Payment from another node through Bracer | Real, on testnet. Done once from Karto's own second node, not yet by anyone else |
-| "Karto's node" | A real Fiber payment from a payer node Karto runs, so you can try it without a node. Limits: 20 CKB a payment, 6 payments per IP every 10 minutes, 200 CKB a day |
+| "Test wallet" | A real Fiber payment from a payer node Karto runs and funds, so you can try it without a node. Limits: 20 CKB a payment, 6 payments per IP every 10 minutes, 200 CKB a day |
 | Airtime, data and bills | Mocked: VTpass sandbox. Nothing is delivered, and the test number decides the outcome |
 | Price | Mocked: fixed at ₦50,000 per CKB, so ₦100 costs 0.002 CKB. The market price is far lower |
 | Network | Testnet only |
@@ -109,7 +109,7 @@ With `FIBER_MODE=live`, Karto calls fnn v0.10.1 testnet nodes on 127.0.0.1: the 
 
 - There are no accounts. The order link is the only access control: anyone with it can see the phone number and receipt.
 - Phone numbers and invoice secrets are stored unencrypted in SQLite.
-- The payment limits for Karto's node are kept in memory and reset when the API restarts.
+- The test wallet's payment limits are kept in memory and reset when the API restarts.
 - If VTpass reports delivery after the 2-minute wait, the hold has already been released. Karto marks the order for review and bears the cost.
 - Paying in a stablecoin (`UDT_TYPE_SCRIPT`) is in the code but has not been run on the hosted site.
 - Simulated invoices can't be paid from a real Fiber node.

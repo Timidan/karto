@@ -33,13 +33,13 @@ export async function orderCheck(
     route = { from: "outside", hops: ["Your node", "Bracer", "Karto"], fee: null };
   } else if (snap.hosted && proof.get_payment && (lastHop === "payer" || cfg.router ||
              (!channel && proof.get_payment.status === "Success"))) {
-    const hops = cfg.router ? ["Payer node", "Router", "Karto"] : ["Payer node", "Karto"];
+    const hops = cfg.router ? ["Test wallet", "Router", "Karto"] : ["Test wallet", "Karto"];
     route = { from: "demo", hops, fee: proof.get_payment.fee ?? null };
   } else if (lastHop === "payer" && cfg.live && !cfg.router && !snap.hosted) {
     // A forwarded TLC alone cannot identify its sender. Require the visitor's own payment record.
     const visitor = await fiber.getPayment(payment_hash, "visitor").catch(() => null);
     if (visitor?.payment_hash === payment_hash && (visitor.status === "Success" || visitor.status === "Inflight")) {
-      route = { from: "visitor", hops: ["Visitor node", "Payer node", "Karto"], fee: visitor.fee ?? null };
+      route = { from: "visitor", hops: ["Visitor node", "Test wallet", "Karto"], fee: visitor.fee ?? null };
     }
   }
   const funding: OrderCheck["funding"] = [];
@@ -48,7 +48,7 @@ export async function orderCheck(
       // Packed CKB outpoint = 32-byte tx hash + 4-byte output index.
       if (typeof c.channel_outpoint !== "string" || !/^0x[0-9a-f]{72}$/i.test(c.channel_outpoint)) continue;
       const tx_hash = c.channel_outpoint.slice(0, 66) as Hex;
-      const label = via(c) === "bracer" ? "Karto → Bracer, a public testnet router" : via(c) === "payer" ? "Payer node → Karto" : "Karto channel";
+      const label = via(c) === "bracer" ? "Karto → Bracer, a public testnet router" : via(c) === "payer" ? "Test wallet → Karto" : "Karto channel";
       funding.push({ label, tx_hash, url: `https://testnet.explorer.nervos.org/transaction/${tx_hash}` });
     }
   }
