@@ -165,7 +165,7 @@ export function OrderView({ id, snapshot, onAgain }: {
               {order.state === "SETTLED" && transaction?.units && <><dt>Units</dt><dd>{transaction.units}</dd></>}
               {transaction && <><dt>Provider reference</dt><dd className="mono">{transaction.transactionId}</dd></>}
               <dt>Karto reference</dt><dd className="mono">{order.id.slice(0, 8)}</dd>
-              <dt>Time</dt><dd>{new Date(order.createdAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</dd>
+              <dt>Time</dt><dd>{new Date(order.createdAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}</dd>
             </dl>
             <motion.button className="btn btn-primary wide" whileTap={{ scale: 0.97 }} onClick={() => onAgain(order)}>
               {order.state === "SETTLED" ? "Send again" : "Try again"}
@@ -219,7 +219,7 @@ function CheckPanel({ detail }: { detail: OrderDetail }) {
         <dd><button className="copyable mono" onClick={() => copy(order.payment_hash, "Payment hash")}>{short(order.payment_hash)} <Copy size={14} aria-hidden /></button></dd>
         <dt>This order's hold</dt>
         <dd>{check.hold
-          ? <><Ckb value={ckb(check.hold.amount)} /> on the {check.hold.via === "other" ? "incoming" : check.hold.via === "bracer" ? "Bracer" : "payer"} channel, until {new Date(Number(BigInt(check.hold.expiry))).toLocaleTimeString("en-GB", { timeStyle: "short" })}</>
+          ? <><Ckb value={ckb(check.hold.amount)} /> on the {check.hold.via === "other" ? "incoming" : check.hold.via === "bracer" ? "Bracer" : "payer"} channel, until {new Date(Number(BigInt(check.hold.expiry))).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" })}</>
           : ended ? (order.state === "SETTLED" ? "Collected" : "Released") : proof.get_invoice?.status === "Open" ? "Not paid yet" : "None"}</dd>
         {heldFor(detail.events) && <><dt>Held for</dt><dd>{heldFor(detail.events)}</dd></>}
         {check.route && <><dt>Route</dt><dd>{check.route.hops.join(" → ")}{check.route.fee && BigInt(check.route.fee) > 0n && <> · fee {ckbText(ckb(check.route.fee))}</>}</dd></>}
